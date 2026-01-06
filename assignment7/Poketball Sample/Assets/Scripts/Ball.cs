@@ -8,7 +8,7 @@ public class Ball : MonoBehaviour
     
     void Awake()
     {
-        GM = GameObject.Find("GameManager").GetComponent<GameManager>();
+        GM = FindObjectOfType<GameManager>();
     }
 
     void OnTriggerExit(Collider col)

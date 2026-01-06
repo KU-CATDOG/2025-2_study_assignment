@@ -26,7 +26,11 @@ public class GameManager : MonoBehaviour
     {
         // PlayerBall, CamObj, MyUIManager를 얻어온다.
         // ---------- TODO ---------- 
-        
+        PlayerBall = GameObject.Find("PlayerBall");
+        CamObj = GameObject.FindWithTag("MainCamera");
+        MyUIManager = FindObjectOfType<UIManager>();
+
+        CamObj.transform.position = CamObj.transform.position;
         // -------------------- 
     }
 
@@ -40,7 +44,14 @@ public class GameManager : MonoBehaviour
     {
         // 좌클릭시 raycast하여 클릭 위치로 ShootBallTo 한다.
         // ---------- TODO ---------- 
-        
+        if (Input.GetMouseButtonDown(0))
+        {
+            Ray ray = Camera.main.ScreenPointToRay(Input.mousePosition);
+            if (Physics.Raycast(ray, out RaycastHit hit))
+            {
+                ShootBallTo(hit.point);
+            }
+        }
         // -------------------- 
     }
 
@@ -57,14 +68,46 @@ public class GameManager : MonoBehaviour
         // 각 공의 이름은 {index}이며, 아래 함수로 index에 맞는 Material을 적용시킨다.
         // Obj.GetComponent<MeshRenderer>().material = Resources.Load<Material>("Materials/ball_1");
         // ---------- TODO ---------- 
-        
+        float spacing = BallRadius * 2f + RowSpacing;
+        int index = 1;
+
+        for (int row = 0; row < 5; row++)
+        {
+            int countInRow = row + 1; // 1,2,3,4,5
+
+            float rowWidth = (countInRow - 1) * spacing;
+            float startX = StartPosition.x - rowWidth * 0.5f;
+
+            for (int col = 0; col < countInRow; col++)
+            {
+                Vector3 pos = new Vector3(
+                    startX + col * spacing,
+                    StartPosition.y,
+                    StartPosition.z - row * spacing   // ⭐ -z 방향으로 확장
+                );
+
+                GameObject obj = Instantiate(BallPrefab, pos, StartRotation);
+                obj.name = index.ToString();
+
+                Material mat = Resources.Load<Material>($"Materials/ball_{index}");
+                if (mat != null)
+                    obj.GetComponent<MeshRenderer>().material = mat;
+
+                index++;
+            }
+        }
         // -------------------- 
     }
     void CamMove()
     {
         // CamObj는 PlayerBall을 CamSpeed의 속도로 따라간다.
         // ---------- TODO ---------- 
-        
+        if (CamObj == null || PlayerBall == null) return;
+
+        Vector3 camPos = CamObj.transform.position;
+        camPos.z = Mathf.MoveTowards(camPos.z, PlayerBall.transform.position.z, CamSpeed * Time.deltaTime);
+
+        CamObj.transform.position = camPos;
         // -------------------- 
     }
 
@@ -79,7 +122,20 @@ public class GameManager : MonoBehaviour
         // 힘은 CalcPower 함수로 계산하고, y축 방향 힘은 0으로 한다.
         // ForceMode.Impulse를 사용한다.
         // ---------- TODO ---------- 
-        
+        if (PlayerBall == null) return;
+
+        Rigidbody rb = PlayerBall.GetComponent<Rigidbody>();
+        if (rb == null) return;
+
+        Vector3 displacement = targetPos - PlayerBall.transform.position;
+        displacement.y = 0f;
+
+        if (displacement.sqrMagnitude < 0.0001f) return;
+
+        float power = CalcPower(displacement);
+        Vector3 force = displacement.normalized * power;
+
+        rb.AddForce(force, ForceMode.Impulse);
         // -------------------- 
     }
     
@@ -88,7 +144,10 @@ public class GameManager : MonoBehaviour
     {
         // "{ballName} falls"을 1초간 띄운다.
         // ---------- TODO ---------- 
-        
+        if (MyUIManager != null)
+        {
+            MyUIManager.DisplayText($"{ballName} falls", 1f);
+        }
         // -------------------- 
     }
 }
